@@ -1,0 +1,48 @@
+﻿@model IEnumerable<hospital1.Models.Doctor>
+@{
+    ViewData["Title"] = "Book an Appointment";
+}
+
+<div class="container mt-5">
+    <h2 class="text-center mb-4">Book an Appointment</h2>
+
+    <!-- Filters -->
+    <form method="get" class="row g-3 mb-4">
+        <div class="col-md-5">
+            <input type="text" name="search" class="form-control" placeholder="Search by Doctor Name" value="@Context.Request.Query["search"]" />
+        </div>
+        <div class="col-md-5">
+            <input type="text" name="specialization" class="form-control" placeholder="Search by Specialization" value="@Context.Request.Query["specialization"]" />
+        </div>
+        <div class="col-md-2 text-end">
+            <button class="btn btn-primary w-100">Search</button>
+        </div>
+    </form>
+
+    <!-- Doctor Cards -->
+    <div class="row">
+        @foreach (var doctor in Model)
+        {
+            <div class="col-md-4 mb-4">
+                <div class="card shadow-sm h-100">
+                    <img src="@(doctor.ImageUrl != null ? Url.Content($"~/images/doctors/{doctor.ImageUrl}") : Url.Content("~/images/doctors-default.jpg"))"
+                         class="card-img-top" style="height: 200px; object-fit: cover;" />
+
+
+                    <div class="card-body text-center">
+                        <h5 class="card-title">@doctor.Name</h5>
+                        <p class="card-text text-muted">@doctor.Specialization</p>
+                        <a href="@Url.Action("Complete", "Appointment", new { id = doctor.Id })" class="btn btn-success">Book Appointment</a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Pagination placeholder -->
+    <div class="text-center mt-4">
+        <a href="?page=1" class="btn btn-outline-primary mx-1">1</a>
+        <a href="?page=2" class="btn btn-outline-primary mx-1">2</a>
+        <a href="?page=3" class="btn btn-outline-primary mx-1">3</a>
+    </div>
+</div>

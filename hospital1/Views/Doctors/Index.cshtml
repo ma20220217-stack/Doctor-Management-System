@@ -1,0 +1,18 @@
+﻿@model IEnumerable<hospital1.Models.Doctor>
+
+<h2>All Doctors</h2>
+
+<div class="row">
+    @foreach (var doctor in Model)
+    {
+        <div class="col-md-4 mb-3">
+            <div class="card">
+                <img src="@doctor.ImageUrl" alt="@doctor.Name" class="card-img-top" />
+                <div class="card-body text-center">
+                    <h5 class="card-title">@doctor.Name</h5>
+                    <p class="card-text">@doctor.Specialization</p>
+                </div>
+            </div>
+        </div>
+    }
+</div>
