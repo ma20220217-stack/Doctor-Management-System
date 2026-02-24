@@ -14,9 +14,7 @@ namespace hospital1.Controllers
             _context = context;
         }
 
-        // -------------------------------
-        // عرض الأطباء مع البحث والفلترة (Book)
-        // -------------------------------
+        // عرض الأطباء مع البحث والفلترة Book
         public async Task<IActionResult> Book(string? search, string? specialization, int page = 1)
         {
             int pageSize = 6;
@@ -37,9 +35,9 @@ namespace hospital1.Controllers
             return View(doctors);
         }
 
-        // -------------------------------
-        // صفحة إتمام الحجز (GET)
-        // -------------------------------
+       
+        // صفحة إتمام الحجز GET
+
         public async Task<IActionResult> Complete(int id)
         {
             var doctor = await _context.Doctors.FindAsync(id);
@@ -49,9 +47,9 @@ namespace hospital1.Controllers
             return View(doctor);
         }
 
-        // -------------------------------
-        // تأكيد الحجز (POST)
-        // -------------------------------
+     
+        // تأكيد الحجز POST
+        
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Complete(int doctorId, string patientName, DateTime appointmentDate, TimeSpan appointmentTime)
@@ -66,14 +64,14 @@ namespace hospital1.Controllers
                 return View(doctor);
             }
 
-            // تحقق من الأيام المسموحة (الأحد إلى الخميس)
+            //   الأيام المسموحة من الأحد إلى الخميس
             if (appointmentDate.DayOfWeek == DayOfWeek.Friday || appointmentDate.DayOfWeek == DayOfWeek.Saturday)
             {
                 ModelState.AddModelError("", "Appointments are not available on Friday or Saturday.");
                 return View(doctor);
             }
 
-            // تحقق من التوقيت (8:00 AM – 5:00 PM)
+            //   التوقيت (8:00 AM – 5:00 PM)
             if (appointmentTime < new TimeSpan(8, 0, 0) || appointmentTime > new TimeSpan(17, 0, 0))
             {
                 ModelState.AddModelError("", "Appointments must be between 08:00 AM and 05:00 PM.");
@@ -92,7 +90,7 @@ namespace hospital1.Controllers
                 return View(doctor);
             }
 
-            // إنشاء الحجز
+            // عمل الحجز
             var appointment = new Appointment
             {
                 DoctorId = doctorId,
@@ -108,9 +106,9 @@ namespace hospital1.Controllers
             return View(doctor);
         }
 
-        // -------------------------------
-        // جلب المواعيد المحجوزة لدكتور في يوم معين (AJAX)
-        // -------------------------------
+        
+        //  المواعيد المحجوزة لدكتور في يوم معين
+       
         [HttpGet]
         public async Task<IActionResult> GetBookedTimes(int doctorId, DateTime date)
         {
@@ -123,9 +121,9 @@ namespace hospital1.Controllers
             return Json(result);
         }
 
-        // -------------------------------
+      
         // عرض جميع المواعيد المحجوزة
-        // -------------------------------
+        
         public async Task<IActionResult> ViewAll()
         {
             var appointments = await _context.Appointments
@@ -138,4 +136,3 @@ namespace hospital1.Controllers
         }
     }
 }
-

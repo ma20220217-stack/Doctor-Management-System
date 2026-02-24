@@ -25,12 +25,15 @@
 
                 <div class="mb-3">
                     <label class="form-label">Appointment Date</label>
-                    <input type="date" name="appointmentDate" class="form-control" required id="datePicker" />
+                    <input type="date" name="appointmentDate" class="form-control" required id="datePicker"
+                           min="@DateTime.Today.ToString("yyyy-MM-dd")" />
                 </div>
 
                 <div class="mb-3">
                     <label class="form-label">Appointment Time</label>
-                    <select name="appointmentTime" class="form-select" id="timeSelect" required></select>
+                    <select name="appointmentTime" class="form-select" id="timeSelect" required>
+                        <option value="">Select Time</option>
+                    </select>
                 </div>
 
                 <button type="submit" class="btn btn-primary">Complete Appointment</button>
@@ -43,12 +46,10 @@
     <script>
         const doctorId = "@Model.Id";
 
-
-
-        // توليد الأوقات المتاحة (كل نص ساعة من 8:00 إلى 17:00)
+        //  الأوقات المتاحة (كل نص ساعة من 8:00 إلى 17:00)
         function generateTimes() {
             const select = document.getElementById("timeSelect");
-            select.innerHTML = "";
+            select.innerHTML = '<option value="">Select Time</option>';
             const start = 8 * 60;
             const end = 17 * 60;
 
@@ -56,41 +57,136 @@
                 const hours = Math.floor(time / 60);
                 const minutes = time % 60;
                 const period = hours >= 12 ? "PM" : "AM";
-                const display = ((hours + 11) % 12 + 1) + ":" + (minutes === 0 ? "00" : minutes) + " " + period;
+                const displayHours = (hours + 11) % 12 + 1;
+                const display = displayHours + ":" + (minutes === 0 ? "00" : minutes) + " " + period;
 
                 const option = document.createElement("option");
-                option.value = (hours < 10 ? "0" + hours : hours) + ":" + (minutes === 0 ? "00" : minutes);
+                const timeValue = (hours < 10 ? "0" + hours : hours) + ":" +
+                                 (minutes === 0 ? "00" : minutes);
+
+                option.value = timeValue;
                 option.textContent = display;
                 select.appendChild(option);
             }
         }
 
-        // تعطيل الجمعة والسبت + تحديث الأوقات المتاحة
-        document.getElementById("datePicker").addEventListener("change", async function () {
-            const date = new Date(this.value);
+        //  الأوقات المحجوزة من السيرفر
+        async function getBookedTimes(date) {
+            try {
+                const response = await fetch(`/Appointment/GetBookedTimes?doctorId=${doctorId}&date=${date}`);
+                if (!response.ok) throw new Error('Network error');
+                return await response.json();
+            } catch (error) {
+                console.error('Error fetching booked times:', error);
+                return [];
+            }
+        }
+
+        //  الأوقات المتاحة بناءً على التاريخ المختار
+        async function updateAvailableTimes() {
+            const datePicker = document.getElementById("datePicker");
+            const date = new Date(datePicker.value);
+
             if (date.getDay() === 5 || date.getDay() === 6) {
-                alert("Appointments not available on Friday or Saturday.");
-                this.value = "";
+                alert("Appointments are not available on Friday or Saturday.");
+                datePicker.value = "";
                 return;
             }
 
-            // جلب الأوقات المحجوزة من السيرفر
-            const response = await fetch(`/Appointment/GetBookedTimes?doctorId=${doctorId}&date=${this.value}`);
-            const booked = await response.json();
-
-            // توليد كل الأوقات
             generateTimes();
 
-            // إزالة الأوقات المحجوزة
+            //  الأوقات المحجوزة وتعطيلها
+            const bookedTimes = await getBookedTimes(datePicker.value);
             const select = document.getElementById("timeSelect");
-            for (const time of booked) {
-                const option = select.querySelector(`option[value='${time}']`);
-                if (option) option.disabled = true;
-            }
-        });
 
-        // توليد الأوقات أول مرة
-        generateTimes();
+            bookedTimes.forEach(bookedTime => {
+                const option = select.querySelector(`option[value='${bookedTime}']`);
+                if (option) {
+                    option.disabled = true;
+                    option.textContent += " (Booked)";
+                }
+            });
+        }
+
+        // تعطيل أيام الجمعة والسبت 
+        function disableWeekends() {
+            const datePicker = document.getElementById("datePicker");
+            datePicker.addEventListener('input', function() {
+                const selectedDate = new Date(this.value);
+                if (selectedDate.getDay() === 5 || selectedDate.getDay() === 6) {
+                    alert("Appointments are not available on Friday or Saturday.");
+                    this.value = "";
+                }
+            });
+        }
+
+        //  (لا يمكن حجز مواعيد في الماضي)
+        function setMinDate() {
+            const datePicker = document.getElementById("datePicker");
+            const today = new Date().toISOString().split('T')[0];
+            datePicker.setAttribute('min', today);
+        }
+
+        //  منع التواريخ في الماضي
+        function preventPastDates() {
+            const datePicker = document.getElementById("datePicker");
+            datePicker.addEventListener('change', function() {
+                const selectedDate = new Date(this.value);
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+
+                if (selectedDate < today) {
+                    alert("Cannot book appointments in the past.");
+                    this.value = "";
+                }
+            });
+        }
+
+        //  التحقق  قبل الإرسال
+        function validateForm() {
+            const form = document.getElementById("appointmentForm");
+            form.addEventListener('submit', function(e) {
+                const patientName = document.querySelector('input[name="patientName"]').value.trim();
+                const appointmentDate = document.getElementById("datePicker").value;
+                const appointmentTime = document.getElementById("timeSelect").value;
+
+                if (!patientName) {
+                    e.preventDefault();
+                    alert("Please enter patient name.");
+                    return;
+                }
+
+                if (!appointmentDate) {
+                    e.preventDefault();
+                    alert("Please select appointment date.");
+                    return;
+                }
+
+                if (!appointmentTime) {
+                    e.preventDefault();
+                    alert("Please select appointment time.");
+                    return;
+                }
+
+                const selectedOption = document.getElementById("timeSelect").selectedOptions[0];
+                if (selectedOption.disabled) {
+                    e.preventDefault();
+                    alert("Please select an available time slot.");
+                    return;
+                }
+            });
+        }
+
+       
+        document.addEventListener('DOMContentLoaded', function() {
+            generateTimes();
+            disableWeekends();
+            setMinDate();
+            preventPastDates();
+            validateForm();
+
+            // تحديث الأوقات عند تغيير التاريخ
+            document.getElementById("datePicker").addEventListener("change", updateAvailableTimes);
+        });
     </script>
 }
-

@@ -12,8 +12,8 @@ using hospital1.Data;
 namespace hospital1.Migrations
 {
     [DbContext(typeof(hospital1Context))]
-    [Migration("20251015070127_InitialCreate")]
-    partial class InitialCreate
+    [Migration("20251117134016_Add18Doctors")]
+    partial class Add18Doctors
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -44,7 +44,8 @@ namespace hospital1.Migrations
 
                     b.Property<string>("PatientName")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
 
@@ -66,11 +67,13 @@ namespace hospital1.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("Specialization")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
 
